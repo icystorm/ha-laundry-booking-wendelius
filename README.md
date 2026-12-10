@@ -1,6 +1,6 @@
 # Laundry Booking (Wendelius) for Home Assistant
 
-Unofficial custom integration for laundry room booking systems by Wendelius/Washserv (`https://<your-building>.wendelius.info`). It signs in like the booking website and shows your bookings and free slots in Home Assistant.
+Unofficial custom integration for laundry room booking systems by Wendelius/Washserv (`https://your-building.wendelius.info`). It signs in like the booking website and shows your bookings and free slots in Home Assistant.
 
 > The booking system has no public API. This integration uses the same requests as the website, which can change without notice. Use it at your own risk.
 
