@@ -1,0 +1,12 @@
+{
+  "domain": "waschkueche",
+  "name": "Laundry Booking (Wendelius)",
+  "codeowners": ["@icystorm"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/icystorm/ha-laundry-booking-wendelius",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/icystorm/ha-laundry-booking-wendelius/issues",
+  "requirements": [],
+  "version": "0.2.0"
+}

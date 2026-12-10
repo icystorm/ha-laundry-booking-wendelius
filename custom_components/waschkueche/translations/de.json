@@ -1,0 +1,32 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Waschküche (Wendelius)",
+        "description": "Adresse: Buchungsseite deines Hauses, z. B. https://<haus>.wendelius.info. Benutzername: Tag-ID oder E-Mail, Passwort: PIN bzw. Passwort wie auf der Webseite.",
+        "data": {
+          "url": "Adresse",
+          "username": "Benutzername",
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Login abgelehnt",
+      "cannot_connect": "Verbindung fehlgeschlagen"
+    },
+    "abort": {
+      "already_configured": "Bereits eingerichtet"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Waschküche",
+        "data": {
+          "max_bookings": "Maximale gleichzeitige Buchungen"
+        }
+      }
+    }
+  }
+}
