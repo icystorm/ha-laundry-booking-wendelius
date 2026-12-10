@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Setup hint for the booking site address passes Home Assistant's checks.
+
 ## 0.2.0
 
 - New name: Laundry Booking (Wendelius). Installable and updatable through the Home Assistant Marketplace (HACS).
