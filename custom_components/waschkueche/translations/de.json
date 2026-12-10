@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Waschküche (Wendelius)",
-        "description": "Adresse: Buchungsseite deines Hauses, z. B. https://dein-haus.wendelius.info. Benutzername: Tag-ID oder E-Mail, Passwort: PIN bzw. Passwort wie auf der Webseite.",
+        "description": "Adresse: die Buchungsseite deines Hauses bei Wendelius. Benutzername: Tag-ID oder E-Mail, Passwort: PIN bzw. Passwort wie auf der Webseite.",
         "data": {
           "url": "Adresse",
           "username": "Benutzername",
