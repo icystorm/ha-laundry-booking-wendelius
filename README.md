@@ -16,7 +16,7 @@ Home Assistant 2026.11 and later (HACS is built in as the Marketplace):
 
 ## Entities
 
-Entity IDs below are for a German setup (device "Waschküche"); with English they read e.g. `sensor.laundry_room_next_booking`.
+Entity IDs below are for a German setup (device "Waschküche"). Home Assistant builds new IDs from area, device and entity name, so yours may differ, e.g. `sensor.laundry_room_next_booking`.
 
 | Entity | Description |
 | --- | --- |
