@@ -161,7 +161,7 @@
       "message": "No slot found on {date} (slot {slot})."
     },
     "wrong_state": {
-      "message": "The slot is '{state}', expected '{expected}'."
+      "message": "The slot is {state}, expected {expected}."
     },
     "no_running_booking": {
       "message": "No running booking of yours."
