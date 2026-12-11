@@ -161,7 +161,7 @@
       "message": "Kein Slot am {date} (Pass {slot}) gefunden."
     },
     "wrong_state": {
-      "message": "Der Slot ist „{state}“, erwartet wird „{expected}“."
+      "message": "Der Slot ist {state}, erwartet wird {expected}."
     },
     "no_running_booking": {
       "message": "Keine laufende eigene Buchung."
