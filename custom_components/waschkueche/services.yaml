@@ -1,37 +1,67 @@
 book:
-  name: Slot buchen
-  description: Bucht einen freien Waschküchen-Slot.
   fields:
     date:
-      name: Datum
       required: true
       selector:
         date:
     slot:
-      name: Pass (1-4)
       required: true
       selector:
         number:
           min: 1
-          max: 4
+          max: 8
           mode: box
 cancel:
-  name: Buchung stornieren
-  description: Storniert eine eigene Buchung.
   fields:
     date:
-      name: Datum
       required: true
       selector:
         date:
     slot:
-      name: Pass (1-4)
       required: true
       selector:
         number:
           min: 1
-          max: 4
+          max: 8
           mode: box
 rebook:
-  name: Aktuellen Slot neu buchen
-  description: Storniert den gerade laufenden, noch nicht gestarteten eigenen Slot und bucht ihn sofort neu.
+toggle:
+  fields:
+    date:
+      required: true
+      selector:
+        date:
+    slot:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 8
+          mode: box
+book_next:
+watch:
+  fields:
+    date:
+      required: true
+      selector:
+        date:
+    slot:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 8
+          mode: box
+unwatch:
+  fields:
+    date:
+      required: true
+      selector:
+        date:
+    slot:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 8
+          mode: box

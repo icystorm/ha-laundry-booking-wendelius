@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Waschküche (Wendelius)",
+        "title": "Laundry Booking (Wendelius)",
         "description": "Adresse: die Buchungsseite deines Hauses bei Wendelius. Benutzername: Tag-ID oder E-Mail, Passwort: PIN bzw. Passwort wie auf der Webseite.",
         "data": {
           "url": "Adresse",
@@ -24,9 +24,171 @@
       "init": {
         "title": "Waschküche",
         "data": {
-          "max_bookings": "Maximale gleichzeitige Buchungen"
+          "max_bookings": "Maximale gleichzeitige Buchungen",
+          "auto_extend": "Laufenden Slot automatisch verlängern",
+          "allow_swap": "Vorgemerkte frühere Slots gegen spätere Buchung tauschen"
+        },
+        "data_description": {
+          "auto_extend": "Solange die Tür nicht geöffnet wurde, wird der laufende Slot alle 20 Minuten storniert und sofort neu gebucht (bis 16 Minuten vor Ende).",
+          "allow_swap": "Wird ein beobachteter Slot frei und ist keine Buchung übrig, wird deine späteste Buchung storniert und der frühere Slot gebucht."
         }
       }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_booking": {
+        "name": "Nächste Buchung"
+      },
+      "next_booking_text": {
+        "name": "Nächste Buchung Text"
+      },
+      "next_free_slot": {
+        "name": "Nächster freier Slot"
+      },
+      "next_free_slot_text": {
+        "name": "Nächster freier Slot Text"
+      },
+      "free_slots": {
+        "name": "Freie Slots"
+      },
+      "remaining": {
+        "name": "Verbleibende Buchungen"
+      },
+      "current_booking": {
+        "name": "Aktuelle Buchung",
+        "state": {
+          "keine": "Keine",
+          "gebucht": "Gebucht",
+          "gestartet": "Gestartet"
+        }
+      },
+      "watchlist": {
+        "name": "Vormerkungen"
+      }
+    },
+    "calendar": {
+      "my_bookings": {
+        "name": "Meine Buchungen"
+      }
+    }
+  },
+  "services": {
+    "book": {
+      "name": "Slot buchen",
+      "description": "Bucht einen freien Slot.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Tag des Slots."
+        },
+        "slot": {
+          "name": "Pass",
+          "description": "Nummer des Slots am Tag, ab 1."
+        }
+      }
+    },
+    "cancel": {
+      "name": "Buchung stornieren",
+      "description": "Storniert eine eigene Buchung.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Tag des Slots."
+        },
+        "slot": {
+          "name": "Pass",
+          "description": "Nummer des Slots am Tag, ab 1."
+        }
+      }
+    },
+    "rebook": {
+      "name": "Laufenden Slot neu buchen",
+      "description": "Storniert den laufenden, noch nicht gestarteten eigenen Slot und bucht ihn sofort neu."
+    },
+    "toggle": {
+      "name": "Slot umschalten",
+      "description": "Wie ein Tipp auf den Kalender: bucht einen freien Slot, storniert einen eigenen oder merkt einen belegten Slot vor (auch einen freien, wenn keine Buchung übrig ist).",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Tag des Slots."
+        },
+        "slot": {
+          "name": "Pass",
+          "description": "Nummer des Slots am Tag, ab 1."
+        }
+      }
+    },
+    "book_next": {
+      "name": "Nächsten freien Slot buchen",
+      "description": "Bucht den nächsten freien, nicht vorgemerkten Slot."
+    },
+    "watch": {
+      "name": "Slot vormerken",
+      "description": "Merkt einen Slot vor. Er wird automatisch gebucht, sobald er frei ist und eine Buchung übrig ist.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Tag des Slots."
+        },
+        "slot": {
+          "name": "Pass",
+          "description": "Nummer des Slots am Tag, ab 1."
+        }
+      }
+    },
+    "unwatch": {
+      "name": "Vormerkung aufheben",
+      "description": "Entfernt einen Slot aus den Vormerkungen.",
+      "fields": {
+        "date": {
+          "name": "Datum",
+          "description": "Tag des Slots."
+        },
+        "slot": {
+          "name": "Pass",
+          "description": "Nummer des Slots am Tag, ab 1."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Die Waschküche ist nicht geladen."
+    },
+    "slot_not_found": {
+      "message": "Kein Slot am {date} (Pass {slot}) gefunden."
+    },
+    "wrong_state": {
+      "message": "Der Slot ist „{state}“, erwartet wird „{expected}“."
+    },
+    "no_running_booking": {
+      "message": "Keine laufende eigene Buchung."
+    },
+    "already_started": {
+      "message": "Der Slot ist bereits gestartet."
+    },
+    "too_late_to_extend": {
+      "message": "Weniger als 16 Minuten bis Slotende: Neubuchen wird vom Server abgelehnt, daher wird nicht storniert."
+    },
+    "too_late": {
+      "message": "Der Slot ist (fast) vorbei."
+    },
+    "not_bookable": {
+      "message": "Der Slot ist nicht buchbar (belegt, vorbei oder keine Buchung übrig)."
+    },
+    "not_watchable": {
+      "message": "Nur freie oder belegte Slots können vorgemerkt werden."
+    },
+    "book_failed": {
+      "message": "Buchen hat nicht geklappt (vermutlich gerade vergeben)."
+    },
+    "cancel_failed": {
+      "message": "Stornieren hat nicht geklappt."
+    },
+    "nothing_to_book": {
+      "message": "Kein freier Slot oder keine Buchung übrig."
     }
   }
 }

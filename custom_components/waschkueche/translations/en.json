@@ -2,31 +2,193 @@
   "config": {
     "step": {
       "user": {
-        "title": "Waschküche (Wendelius)",
-        "description": "Adresse: die Buchungsseite deines Hauses bei Wendelius. Benutzername: Tag-ID oder E-Mail, Passwort: PIN bzw. Passwort wie auf der Webseite.",
+        "title": "Laundry Booking (Wendelius)",
+        "description": "Address: your building's booking page at Wendelius. Username: tag ID or email, password: PIN or password as on the website.",
         "data": {
-          "url": "Adresse",
-          "username": "Benutzername",
-          "password": "Passwort"
+          "url": "Address",
+          "username": "Username",
+          "password": "Password"
         }
       }
     },
     "error": {
-      "invalid_auth": "Login abgelehnt",
-      "cannot_connect": "Verbindung fehlgeschlagen"
+      "invalid_auth": "Login rejected",
+      "cannot_connect": "Connection failed"
     },
     "abort": {
-      "already_configured": "Bereits eingerichtet"
+      "already_configured": "Already configured"
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Waschküche",
+        "title": "Laundry room",
         "data": {
-          "max_bookings": "Maximale gleichzeitige Buchungen"
+          "max_bookings": "Maximum simultaneous bookings",
+          "auto_extend": "Extend the running slot automatically",
+          "allow_swap": "Swap a later booking for an earlier watched slot"
+        },
+        "data_description": {
+          "auto_extend": "While the door has not been opened, the running slot is cancelled and booked again every 20 minutes (until 16 minutes before it ends).",
+          "allow_swap": "When a watched slot becomes free and no booking is left, your latest booking is cancelled and the earlier slot is booked."
         }
       }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_booking": {
+        "name": "Next booking"
+      },
+      "next_booking_text": {
+        "name": "Next booking text"
+      },
+      "next_free_slot": {
+        "name": "Next free slot"
+      },
+      "next_free_slot_text": {
+        "name": "Next free slot text"
+      },
+      "free_slots": {
+        "name": "Free slots"
+      },
+      "remaining": {
+        "name": "Remaining bookings"
+      },
+      "current_booking": {
+        "name": "Current booking",
+        "state": {
+          "keine": "None",
+          "gebucht": "Booked",
+          "gestartet": "Started"
+        }
+      },
+      "watchlist": {
+        "name": "Watched slots"
+      }
+    },
+    "calendar": {
+      "my_bookings": {
+        "name": "My bookings"
+      }
+    }
+  },
+  "services": {
+    "book": {
+      "name": "Book slot",
+      "description": "Books a free slot.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Day of the slot."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "Number of the slot on that day, starting at 1."
+        }
+      }
+    },
+    "cancel": {
+      "name": "Cancel booking",
+      "description": "Cancels one of your bookings.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Day of the slot."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "Number of the slot on that day, starting at 1."
+        }
+      }
+    },
+    "rebook": {
+      "name": "Rebook running slot",
+      "description": "Cancels the running own slot that has not started yet and books it again right away."
+    },
+    "toggle": {
+      "name": "Toggle slot",
+      "description": "Like a tap on the calendar: books a free slot, cancels your own, or watches a taken slot (also a free one when no booking is left).",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Day of the slot."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "Number of the slot on that day, starting at 1."
+        }
+      }
+    },
+    "book_next": {
+      "name": "Book next free slot",
+      "description": "Books the next free slot that is not watched."
+    },
+    "watch": {
+      "name": "Watch slot",
+      "description": "Watches a slot. It is booked automatically as soon as it is free and a booking is left.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Day of the slot."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "Number of the slot on that day, starting at 1."
+        }
+      }
+    },
+    "unwatch": {
+      "name": "Stop watching slot",
+      "description": "Removes a slot from the watched slots.",
+      "fields": {
+        "date": {
+          "name": "Date",
+          "description": "Day of the slot."
+        },
+        "slot": {
+          "name": "Slot",
+          "description": "Number of the slot on that day, starting at 1."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "The laundry integration is not loaded."
+    },
+    "slot_not_found": {
+      "message": "No slot found on {date} (slot {slot})."
+    },
+    "wrong_state": {
+      "message": "The slot is '{state}', expected '{expected}'."
+    },
+    "no_running_booking": {
+      "message": "No running booking of yours."
+    },
+    "already_started": {
+      "message": "The slot has already started."
+    },
+    "too_late_to_extend": {
+      "message": "Less than 16 minutes until the slot ends: the server would refuse to book it again, so nothing was cancelled."
+    },
+    "too_late": {
+      "message": "The slot is (almost) over."
+    },
+    "not_bookable": {
+      "message": "The slot cannot be booked (taken, over or no booking left)."
+    },
+    "not_watchable": {
+      "message": "Only free or taken slots can be watched."
+    },
+    "book_failed": {
+      "message": "Booking did not work (probably just taken)."
+    },
+    "cancel_failed": {
+      "message": "Cancelling did not work."
+    },
+    "nothing_to_book": {
+      "message": "No free slot or no booking left."
     }
   }
 }

@@ -1,0 +1,97 @@
+blueprint:
+  name: Laundry Booking – connection lost
+  description: >-
+    Push notification when the booking data could not be fetched for a while (login, website or network),
+    and again once it works. While it is down, watched slots and automatic extending do not run.
+    / Meldet, wenn die Daten länger nicht abrufbar sind, und wenn es wieder klappt.
+  domain: automation
+  source_url: https://github.com/icystorm/ha-laundry-booking-wendelius/blob/main/blueprints/automation/laundry_booking/connection.yaml
+  input:
+    notify_device:
+      name: Phone
+      selector:
+        device:
+          integration: mobile_app
+    sensor:
+      name: Free slots sensor
+      default: sensor.waschkuche_freie_slots
+      selector:
+        entity:
+          domain: sensor
+          integration: waschkueche
+    minutes:
+      name: Minutes until the notification
+      default: 15
+      selector:
+        number:
+          min: 5
+          max: 240
+          unit_of_measurement: min
+    dashboard:
+      name: Dashboard path to open on tap
+      default: /lovelace
+      selector:
+        text:
+    language:
+      name: Language / Sprache
+      default: de
+      selector:
+        select:
+          options:
+            - label: Deutsch
+              value: de
+            - label: English
+              value: en
+
+triggers:
+  - trigger: state
+    entity_id: !input sensor
+    to: unavailable
+    for:
+      minutes: !input minutes
+    id: down
+  - trigger: state
+    entity_id: !input sensor
+    from: unavailable
+    not_to: unavailable
+    id: up
+
+variables:
+  lang: !input language
+  url: !input dashboard
+  mins: !input minutes
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: down
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "{{ 'Waschküche: Verbindung gestört' if lang == 'de' else 'Laundry: connection lost' }}"
+            message: >-
+              {% if lang == 'de' %}Die Waschküche-Daten sind seit über {{ mins }} Minuten nicht abrufbar. Vormerkungen und automatische Buchungen laufen in dieser Zeit nicht. Prüfe Login und Webseite.
+              {%- else %}The laundry data could not be fetched for more than {{ mins }} minutes. Watched slots and automatic bookings do not run meanwhile. Check the login and the website.{% endif %}
+            data:
+              tag: waschkueche_verbindung
+              url: /config/integrations/integration/waschkueche
+      - conditions:
+          - condition: trigger
+            id: up
+          - condition: template
+            value_template: "{{ (now() - trigger.from_state.last_changed).total_seconds() >= mins * 60 }}"
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "{{ 'Waschküche: wieder verbunden' if lang == 'de' else 'Laundry: connected again' }}"
+            message: >-
+              {% if lang == 'de' %}Die Waschküche-Daten werden wieder abgerufen. Vormerkungen laufen wieder.
+              {%- else %}The laundry data is being fetched again. Watched slots work again.{% endif %}
+            data:
+              tag: waschkueche_verbindung
+              url: "{{ url }}"
+
+mode: single

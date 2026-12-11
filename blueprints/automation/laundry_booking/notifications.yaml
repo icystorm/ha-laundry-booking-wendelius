@@ -1,0 +1,228 @@
+blueprint:
+  name: Laundry Booking – notifications
+  description: >-
+    Push notifications for what the integration does on its own or notices: bookings and cancellations
+    made outside Home Assistant, slots booked from the watch list, swaps, a free slot while no booking is left,
+    and a failed extension. Also handles the Cancel / Book buttons in these and in the reminder notifications.
+    / Push-Meldungen zu externen Buchungen, Vormerkungen, Tausch und Verlängerung, inklusive der Knöpfe.
+  domain: automation
+  source_url: https://github.com/icystorm/ha-laundry-booking-wendelius/blob/main/blueprints/automation/laundry_booking/notifications.yaml
+  input:
+    notify_device:
+      name: Phone
+      selector:
+        device:
+          integration: mobile_app
+    free_slots:
+      name: Free slots sensor
+      default: sensor.waschkuche_freie_slots
+      selector:
+        entity:
+          domain: sensor
+          integration: waschkueche
+    remaining:
+      name: Remaining bookings sensor
+      default: sensor.waschkuche_verbleibende_buchungen
+      selector:
+        entity:
+          domain: sensor
+          integration: waschkueche
+    types:
+      name: What to notify about
+      default:
+        - external_booking
+        - external_cancellation
+        - auto_booked
+        - swapped
+        - swap_failed
+        - slot_free_no_quota
+        - rebook_failed
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Booked outside Home Assistant
+              value: external_booking
+            - label: Cancelled outside Home Assistant
+              value: external_cancellation
+            - label: Watched slot booked automatically
+              value: auto_booked
+            - label: Slot swapped
+              value: swapped
+            - label: Swap failed
+              value: swap_failed
+            - label: Watched slot free, but no booking left
+              value: slot_free_no_quota
+            - label: Extending the running slot failed
+              value: rebook_failed
+    dashboard:
+      name: Dashboard path to open on tap
+      default: /lovelace
+      selector:
+        text:
+    language:
+      name: Language / Sprache
+      default: de
+      selector:
+        select:
+          options:
+            - label: Deutsch
+              value: de
+            - label: English
+              value: en
+
+triggers:
+  - trigger: event
+    event_type: waschkueche_event
+    id: event
+  - trigger: event
+    event_type: mobile_app_notification_action
+    id: button
+
+variables:
+  lang: !input language
+  url: !input dashboard
+  wanted: !input types
+  fs: !input free_slots
+  rem: !input remaining
+  days: "{{ ['Mo','Di','Mi','Do','Fr','Sa','So'] if lang == 'de' else ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] }}"
+
+conditions:
+  - condition: template
+    value_template: >-
+      {% if trigger.id == 'event' %}{{ trigger.event.data.type in wanted }}
+      {%- else %}{{ (trigger.event.data.get('action', '') ~ '').startswith('WASCH_') }}{% endif %}
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: event
+        sequence:
+          - variables:
+              e: "{{ trigger.event.data }}"
+              text: >-
+                {% set s = as_local(as_datetime(e.start)) %}{% set t = as_local(as_datetime(e.end)) %}
+                {{ days[s.weekday()] }} {{ s.strftime('%d.%m.') }} · {{ s.strftime('%H:%M') }}–{{ t.strftime('%H:%M') }}
+              text2: >-
+                {% if e.swapped_start is defined %}{% set s = as_local(as_datetime(e.swapped_start)) %}{% set t = as_local(as_datetime(e.swapped_end)) %}
+                {{ days[s.weekday()] }} {{ s.strftime('%d.%m.') }} · {{ s.strftime('%H:%M') }}–{{ t.strftime('%H:%M') }}{% endif %}
+              id: "{{ e.date }}|{{ e.slot }}"
+              titles:
+                de:
+                  external_booking: "Waschküche: Neue Buchung erkannt"
+                  external_cancellation: "Waschküche: Stornierung erkannt"
+                  auto_booked: "Waschküche: automatisch gebucht"
+                  swapped: "Waschküche: Slot getauscht"
+                  swap_failed: "Waschküche: Tausch fehlgeschlagen"
+                  slot_free_no_quota: "Waschküche: Slot frei"
+                  rebook_failed: "Waschküche: Verlängerung fehlgeschlagen"
+                en:
+                  external_booking: "Laundry: new booking detected"
+                  external_cancellation: "Laundry: cancellation detected"
+                  auto_booked: "Laundry: booked automatically"
+                  swapped: "Laundry: slot swapped"
+                  swap_failed: "Laundry: swap failed"
+                  slot_free_no_quota: "Laundry: slot free"
+                  rebook_failed: "Laundry: extending failed"
+          - variables:
+              message: >-
+                {% set k = e.type %}
+                {% if lang == 'de' %}
+                {%- if k == 'external_booking' %}{{ text }}
+                {%- elif k == 'external_cancellation' %}{{ text }}
+                {%- elif k == 'auto_booked' %}Der Slot {{ text }} wurde für dich gebucht.
+                {%- elif k == 'swapped' %}Der frei gewordene Slot {{ text }} wurde für dich gebucht. Dafür wurde dein späterer Slot {{ text2 }} storniert und vorgemerkt.
+                {%- elif k == 'swap_failed' %}Der Slot {{ text }} konnte nicht gebucht werden (vermutlich gerade vergeben). {{ ('Dein Slot ' ~ text2 ~ ' wurde wiederhergestellt.') if e.restored else ('Dein Slot ' ~ text2 ~ ' wurde storniert, konnte nicht wiederhergestellt werden und ist jetzt vorgemerkt.') }} Die Vormerkung bleibt bestehen.
+                {%- elif k == 'slot_free_no_quota' %}Der Slot {{ text }} ist frei geworden, aber du hast keine Buchung mehr übrig. Er bleibt vorgemerkt und wird automatisch gebucht, sobald wieder eine Buchung frei ist.
+                {%- else %}Die Neubuchung deines laufenden Slots {{ text }} hat nicht geklappt. Bitte prüfen, ob der Slot noch gebucht ist.{% endif %}
+                {%- else %}
+                {%- if k == 'external_booking' %}{{ text }}
+                {%- elif k == 'external_cancellation' %}{{ text }}
+                {%- elif k == 'auto_booked' %}The slot {{ text }} was booked for you.
+                {%- elif k == 'swapped' %}The slot {{ text }} that became free was booked for you. Your later slot {{ text2 }} was cancelled and is now watched.
+                {%- elif k == 'swap_failed' %}The slot {{ text }} could not be booked (probably just taken). {{ ('Your slot ' ~ text2 ~ ' was restored.') if e.restored else ('Your slot ' ~ text2 ~ ' was cancelled, could not be restored and is now watched.') }} The slot stays watched.
+                {%- elif k == 'slot_free_no_quota' %}The slot {{ text }} became free, but you have no booking left. It stays watched and is booked as soon as a booking is free again.
+                {%- else %}Booking your running slot {{ text }} again did not work. Please check whether it is still booked.{% endif %}
+                {%- endif %}
+              buttons: >-
+                {% if e.type in ['external_booking', 'auto_booked', 'swapped'] %}
+                  {{ [{'action': 'WASCH_STORNO|' ~ id, 'title': 'Stornieren' if lang == 'de' else 'Cancel', 'destructive': true}] }}
+                {% elif e.type == 'external_cancellation' %}
+                  {{ [{'action': 'WASCH_BUCHEN|' ~ id, 'title': 'Neu buchen' if lang == 'de' else 'Book again'}] }}
+                {% else %}{{ [] }}{% endif %}
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "{{ titles[lang][e.type] }}"
+            message: "{{ message }}"
+            data:
+              tag: "waschkueche_{{ e.type }}_{{ e.date }}_{{ e.slot }}"
+              url: "{{ url }}"
+              actions: "{{ buttons }}"
+      - conditions:
+          - condition: trigger
+            id: button
+        sequence:
+          - variables:
+              parts: "{{ trigger.event.data.action.split('|') }}"
+              aktion: "{{ parts[0] }}"
+              d: "{{ parts[1] }}"
+              s: "{{ parts[2] | int }}"
+              ch: "{{ ((state_attr(fs, 'grid') or {}).get(d, ''))[s - 1:s] }}"
+              text: "{{ strptime(d, '%Y-%m-%d').strftime('%d.%m.') }} (Pass {{ s }})"
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ aktion == 'WASCH_STORNO' and ch == 'o' }}"
+                sequence:
+                  - action: waschkueche.cancel
+                    continue_on_error: true
+                    data:
+                      date: "{{ d }}"
+                      slot: "{{ s }}"
+                  - domain: mobile_app
+                    type: notify
+                    device_id: !input notify_device
+                    title: "{{ 'Waschküche: storniert' if lang == 'de' else 'Laundry: cancelled' }}"
+                    message: >-
+                      {% set ok = ((state_attr(fs, 'grid') or {}).get(d, ''))[s - 1:s] != 'o' %}
+                      {% if lang == 'de' %}{{ ('Der Slot ' ~ text ~ ' wurde storniert.') if ok else ('Der Slot ' ~ text ~ ' konnte nicht storniert werden.') }}
+                      {%- else %}{{ ('The slot ' ~ text ~ ' was cancelled.') if ok else ('The slot ' ~ text ~ ' could not be cancelled.') }}{% endif %}
+                    data:
+                      tag: waschkueche_aktion
+                      url: "{{ url }}"
+              - conditions:
+                  - condition: template
+                    value_template: "{{ aktion == 'WASCH_BUCHEN' and ch == 'f' and states(rem) | int(0) > 0 }}"
+                sequence:
+                  - action: waschkueche.book
+                    continue_on_error: true
+                    data:
+                      date: "{{ d }}"
+                      slot: "{{ s }}"
+                  - domain: mobile_app
+                    type: notify
+                    device_id: !input notify_device
+                    title: "{{ 'Waschküche: gebucht' if lang == 'de' else 'Laundry: booked' }}"
+                    message: >-
+                      {% set ok = ((state_attr(fs, 'grid') or {}).get(d, ''))[s - 1:s] == 'o' %}
+                      {% if lang == 'de' %}{{ ('Der Slot ' ~ text ~ ' wurde für dich gebucht.') if ok else ('Der Slot ' ~ text ~ ' konnte nicht gebucht werden.') }}
+                      {%- else %}{{ ('The slot ' ~ text ~ ' was booked for you.') if ok else ('The slot ' ~ text ~ ' could not be booked.') }}{% endif %}
+                    data:
+                      tag: waschkueche_aktion
+                      url: "{{ url }}"
+            default:
+              - domain: mobile_app
+                type: notify
+                device_id: !input notify_device
+                title: "{{ 'Waschküche: Aktion nicht mehr möglich' if lang == 'de' else 'Laundry: no longer possible' }}"
+                message: >-
+                  {% if lang == 'de' %}Der Slot {{ text }} hat sich inzwischen geändert (schon storniert, vergeben oder keine Buchung übrig). Es wurde nichts geändert.
+                  {%- else %}The slot {{ text }} has changed in the meantime (already cancelled, taken or no booking left). Nothing was changed.{% endif %}
+                data:
+                  tag: waschkueche_aktion
+                  url: "{{ url }}"
+
+mode: queued
+max: 10

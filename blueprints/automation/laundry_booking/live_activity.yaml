@@ -1,0 +1,225 @@
+blueprint:
+  name: Laundry Booking – Live Activity (iPhone)
+  description: >-
+    iPhone Live Activity with a countdown from the start of your slot until the end of the booking
+    (for back-to-back slots until the end of the last one). Orange until the door is opened, then green;
+    the bar turns yellow 90 minutes and red 15 minutes before the end. Needs the Home Assistant Companion
+    app for iOS with Live Activities.
+    / Live-Aktivität mit Countdown während deines Slots (nur iPhone).
+  domain: automation
+  source_url: https://github.com/icystorm/ha-laundry-booking-wendelius/blob/main/blueprints/automation/laundry_booking/live_activity.yaml
+  input:
+    notify_device:
+      name: iPhone
+      selector:
+        device:
+          integration: mobile_app
+    current_booking:
+      name: Current booking sensor
+      default: sensor.waschkuche_aktuelle_buchung
+      selector:
+        entity:
+          domain: sensor
+          integration: waschkueche
+    next_booking:
+      name: Next booking sensor
+      default: sensor.waschkuche_nachste_buchung
+      selector:
+        entity:
+          domain: sensor
+          integration: waschkueche
+    free_slots:
+      name: Free slots sensor
+      default: sensor.waschkuche_freie_slots
+      selector:
+        entity:
+          domain: sensor
+          integration: waschkueche
+    door_minutes:
+      name: Minutes after the start to open the door
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 120
+          unit_of_measurement: min
+    dashboard:
+      name: Dashboard path to open on tap
+      default: /lovelace
+      selector:
+        text:
+    language:
+      name: Language / Sprache
+      default: de
+      selector:
+        select:
+          options:
+            - label: Deutsch
+              value: de
+            - label: English
+              value: en
+
+trigger_variables:
+  cur: !input current_booking
+
+triggers:
+  - trigger: state
+    entity_id: !input current_booking
+    to: gebucht
+    id: tuer
+  - trigger: state
+    entity_id: !input current_booking
+    to: gestartet
+    id: laeuft
+  - trigger: state
+    entity_id: !input current_booking
+    to: keine
+    id: ende
+  - trigger: state
+    entity_id: !input next_booking
+    id: abgesagt
+  - trigger: state
+    entity_id: !input free_slots
+    attribute: grid
+    id: kette
+  - trigger: time_pattern
+    minutes: /1
+    id: farbe
+
+variables:
+  lang: !input language
+  url: !input dashboard
+  door: !input door_minutes
+  fs: !input free_slots
+  nb: !input next_booking
+  blockende_ts: >-
+    {% set sl = state_attr(fs, 'slots') or [] %}{% set e = state_attr(cur, 'end') %}
+    {% if e %}{% set ns = namespace(end=as_datetime(e) | as_local) %}
+    {% for s in sl %}{% if s.state == 'own' and ((s.date ~ ' ' ~ s.start) | as_datetime | as_local) == ns.end %}{% set ns.end = (s.date ~ ' ' ~ s.end) | as_datetime | as_local %}{% endif %}{% endfor %}
+    {{ ns.end | as_timestamp | int }}{% else %}0{% endif %}
+  blockende_text: "{{ blockende_ts | int(0) | timestamp_custom('%H:%M') }}"
+  rest_min: "{{ ((blockende_ts | int(0)) - now().timestamp()) / 60 }}"
+  balkenfarbe: "{% set r = rest_min | float(0) %}{{ '#4caf50' if r > 90 else ('#ffb300' if r > 15 else '#f44336') }}"
+  titel: "{{ 'Waschküche' if lang == 'de' else 'Laundry' }}"
+  bis: "{{ ('bis ' if lang == 'de' else 'until ') ~ blockende_text }}"
+  laeuft_text: "{{ ('Slot läuft bis ' ~ blockende_text ~ ' Uhr') if lang == 'de' else ('Slot runs until ' ~ blockende_text) }}"
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: [tuer, laeuft, kette]
+          - condition: template
+            value_template: "{{ is_state(cur, 'gebucht') }}"
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "{{ titel }}"
+            message: >-
+              {% set t = (as_timestamp(state_attr(cur, 'start')) + door * 60) | timestamp_custom('%H:%M') %}
+              {% if lang == 'de' %}Tür öffnen bis {{ t }} Uhr, sonst wird der Slot freigegeben. Slot bis {{ blockende_text }} Uhr
+              {%- else %}Open the door by {{ t }}, otherwise the slot is released. Slot until {{ blockende_text }}{% endif %}
+            data:
+              tag: waschkueche_live
+              live_update: true
+              chronometer: true
+              when: "{{ blockende_ts }}"
+              critical_text: "{{ bis }}"
+              notification_icon: mdi:door-open
+              notification_icon_color: "#ff9800"
+              url: "{{ url }}"
+              progress_bar_direction: increasing
+      - conditions:
+          - condition: trigger
+            id: [tuer, laeuft, kette]
+          - condition: template
+            value_template: "{{ is_state(cur, 'gestartet') }}"
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "{{ titel }}"
+            message: "{{ laeuft_text }}"
+            data:
+              tag: waschkueche_live
+              live_update: true
+              chronometer: true
+              when: "{{ blockende_ts }}"
+              critical_text: "{{ bis }}"
+              notification_icon: mdi:washing-machine
+              notification_icon_color: "#4caf50"
+              url: "{{ url }}"
+              progress_bar_direction: increasing
+              progress_bar_color: "{{ balkenfarbe }}"
+      - conditions:
+          - condition: trigger
+            id: farbe
+          - condition: template
+            value_template: "{{ is_state(cur, 'gestartet') and (89 < rest_min | float(0) <= 90 or 14 < rest_min | float(0) <= 15) }}"
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            title: "{{ titel }}"
+            message: "{{ laeuft_text }}"
+            data:
+              tag: waschkueche_live
+              live_update: true
+              silent: true
+              chronometer: true
+              when: "{{ blockende_ts }}"
+              critical_text: "{{ bis }}"
+              notification_icon: mdi:washing-machine
+              notification_icon_color: "#4caf50"
+              progress_bar_color: "{{ balkenfarbe }}"
+              progress_bar_direction: increasing
+              url: "{{ url }}"
+      - conditions:
+          - condition: trigger
+            id: ende
+        sequence:
+          - variables:
+              # Folgt in den nächsten 5 Minuten ein eigener Slot, bleibt die Live-Aktivität stehen.
+              folgt_slot: >-
+                {% set ns = namespace(f=false) %}
+                {% for s in state_attr(fs, 'slots') or [] %}{% if s.state == 'own' %}{% set st = (s.date ~ ' ' ~ s.start) | as_datetime | as_local %}{% if 0 <= (st - now()).total_seconds() <= 300 %}{% set ns.f = true %}{% endif %}{% endif %}{% endfor %}
+                {{ ns.f }}
+              # Kurz vor einem Slotwechsel bis dahin warten, damit der neue Stand abgerufen ist.
+              warte_s: >-
+                {% set ns = namespace(m=0) %}
+                {% for s in state_attr(fs, 'slots') or [] %}{% for t in [s.start, s.end] %}{% set g = (s.date ~ ' ' ~ t) | as_datetime | as_local %}{% set d = (g - now()).total_seconds() %}{% if 0 < d <= 180 %}{% set ns.m = [ns.m, d | round(0) | int] | max %}{% endif %}{% endfor %}{% endfor %}
+                {{ ns.m }}
+          - if:
+              - condition: template
+                value_template: "{{ not folgt_slot }}"
+            then:
+              - delay:
+                  seconds: "{{ warte_s }}"
+              - if:
+                  - condition: template
+                    value_template: "{{ is_state(cur, 'keine') }}"
+                then:
+                  - domain: mobile_app
+                    type: notify
+                    device_id: !input notify_device
+                    message: clear_notification
+                    data:
+                      tag: waschkueche_live
+      - conditions:
+          - condition: trigger
+            id: abgesagt
+          - condition: template
+            value_template: >-
+              {% set s = states(nb) %}
+              {{ is_state(cur, 'keine') and (s in ['unknown', 'unavailable', ''] or (as_datetime(s) - now()).total_seconds() > 1800) }}
+        sequence:
+          - domain: mobile_app
+            type: notify
+            device_id: !input notify_device
+            message: clear_notification
+            data:
+              tag: waschkueche_live
+
+mode: queued
+max: 10

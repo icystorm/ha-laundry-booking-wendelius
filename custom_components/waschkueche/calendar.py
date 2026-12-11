@@ -13,17 +13,18 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 class WaschkuecheCalendar(CoordinatorEntity, CalendarEntity):
     _attr_has_entity_name = True
-    _attr_name = "Meine Buchungen"
+    _attr_translation_key = "my_bookings"
     _attr_icon = "mdi:washing-machine"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator)
+        self._title = entry.title
         self._attr_unique_id = f"{entry.entry_id}_calendar"
-        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": "Waschküche"}
+        self._attr_device_info = {"identifiers": {(DOMAIN, entry.entry_id)}, "name": entry.title}
 
     def _events(self):
         return sorted(
-            (CalendarEvent(s.start, s.end, f"Waschküche Pass {s.pass_no}")
+            (CalendarEvent(s.start, s.end, f"{self._title} Pass {s.pass_no}")
              for s in self.coordinator.data["slots"] if s.state == "own"),
             key=lambda e: e.start)
 

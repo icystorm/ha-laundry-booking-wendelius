@@ -1,0 +1,90 @@
+blueprint:
+  name: Laundry Booking – reminder before your slot
+  description: >-
+    Sends a push notification to your phone a set time before your next laundry slot starts,
+    with a button to cancel the slot (the button needs the "Laundry Booking – notifications" blueprint).
+    / Erinnert dich per Push vor deinem nächsten Slot, mit Knopf zum Stornieren.
+  domain: automation
+  source_url: https://github.com/icystorm/ha-laundry-booking-wendelius/blob/main/blueprints/automation/laundry_booking/reminder.yaml
+  input:
+    notify_device:
+      name: Phone
+      selector:
+        device:
+          integration: mobile_app
+    next_booking:
+      name: Next booking sensor
+      default: sensor.waschkuche_nachste_buchung
+      selector:
+        entity:
+          domain: sensor
+          integration: waschkueche
+    minutes:
+      name: Minutes before the slot
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 180
+          unit_of_measurement: min
+    door_minutes:
+      name: Minutes after the start to open the door
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 120
+          unit_of_measurement: min
+    dashboard:
+      name: Dashboard path to open on tap
+      default: /lovelace
+      selector:
+        text:
+    language:
+      name: Language / Sprache
+      default: de
+      selector:
+        select:
+          options:
+            - label: Deutsch
+              value: de
+            - label: English
+              value: en
+
+trigger_variables:
+  nb: !input next_booking
+  mins: !input minutes
+
+triggers:
+  - trigger: template
+    value_template: >-
+      {% set s = states(nb) %}
+      {{ s not in ['unknown', 'unavailable', ''] and 0 < (as_datetime(s) - now()).total_seconds() <= mins * 60 }}
+
+variables:
+  lang: !input language
+  door: !input door_minutes
+  url: !input dashboard
+  start: "{{ as_local(as_datetime(states(nb))) }}"
+  rest: "{{ ((as_datetime(states(nb)) - now()).total_seconds() / 60) | round(0) | int }}"
+  pass_no: "{{ state_attr(nb, 'pass') }}"
+  ende: "{{ as_local(as_datetime(state_attr(nb, 'end'))).strftime('%H:%M') }}"
+
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input notify_device
+    title: >-
+      {{ ('Waschküche in ' ~ rest ~ ' Minuten') if lang == 'de' else ('Laundry in ' ~ rest ~ ' minutes') }}
+    message: >-
+      {% if lang == 'de' %}Dein Slot: {{ start.strftime('%H:%M') }}–{{ ende }} Uhr. Die Tür muss innerhalb von {{ door }} Minuten nach Beginn geöffnet werden.
+      {%- else %}Your slot: {{ start.strftime('%H:%M') }}–{{ ende }}. Open the door within {{ door }} minutes after the start.{% endif %}
+    data:
+      tag: waschkueche_erinnerung
+      url: "{{ url }}"
+      actions:
+        - action: "WASCH_STORNO|{{ start.strftime('%Y-%m-%d') }}|{{ pass_no }}"
+          title: "{{ 'Slot stornieren' if lang == 'de' else 'Cancel slot' }}"
+          destructive: true
+
+mode: single

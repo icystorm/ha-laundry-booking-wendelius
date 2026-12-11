@@ -108,6 +108,15 @@ def build_slots(cfg: dict, bookings: list[dict], now: datetime, tz: tzinfo) -> l
     return slots
 
 
+def build_grid(slots: list[Slot]) -> dict[str, str]:
+    """Kompaktes Raster: Datum -> ein Zeichen je Pass (f=frei, b=belegt, o=eigene, p=vorbei)."""
+    code = {"free": "f", "booked": "b", "own": "o", "past": "p"}
+    grid: dict[str, str] = {}
+    for s in sorted(slots, key=lambda x: (x.day, x.pass_no)):
+        grid[s.day.isoformat()] = grid.get(s.day.isoformat(), "") + code[s.state]
+    return grid
+
+
 class WendeliusApi:
     def __init__(self, session: aiohttp.ClientSession, base_url: str, user: str, password: str, object_id: int = 0):
         self._s = session
